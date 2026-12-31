@@ -127,3 +127,6 @@ that contains the values of the indices.
 That way our functions only outputs unambiguous data that can easily be reused
 and merged with other data at the site-level.
 
+## Structure
+
+For functions running in parallel via future, each function should have an internal helper that computes the index for a single site. This function is named `fd_<index>_single()`. It ensures that future does not copy the entire calling environment to each worker (https://github.com/funecology/fundiversity/issues/99).

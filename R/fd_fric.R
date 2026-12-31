@@ -126,10 +126,10 @@ fd_fric <- function(traits, sp_com, stand = FALSE) {
     max_range <- convex_hull(traits)$vol
   }
 
-  fric_site <- future_apply(sp_com, 1, function(site_row) {
-    res <- convex_hull(traits[site_row > 0, , drop = FALSE])
-    return(res$vol)
-  }, future.globals = FALSE)
+  fric_site <- future_apply(
+    sp_com, 1, fd_fric_single,
+    traits = traits, convex_hull = convex_hull, future.globals = FALSE
+  )
 
   if (any(is.na(fric_site))) {
     warning(
@@ -140,4 +140,8 @@ fd_fric <- function(traits, sp_com, stand = FALSE) {
 
   data.frame(site = rownames(sp_com), FRic = fric_site/max_range,
              row.names = NULL)
+}
+
+fd_fric_single <- function(site_row, traits, convex_hull) {
+  convex_hull(traits[site_row > 0, , drop = FALSE])$vol
 }
