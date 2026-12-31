@@ -2,6 +2,8 @@
 
 * `fd_fdis()` is now ~20x faster, removing the need for parallel
   processing.
+* Memory consumption, and thus performance, of parallel processing has been
+  drastically improved.
 
 # fundiversity 1.1.0
 
