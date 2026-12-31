@@ -122,25 +122,11 @@ fd_fric_intersect <- function(traits, sp_com, stand = FALSE) {
   all_site_comb <- rbind(all_site_comb, self_intersection)
 
 
-  fric_intersect <- future_apply(all_site_comb, 1, function(site_comb) {
-
-    first_row     <- sp_com[site_comb[[1]],, drop = TRUE]
-    first_traits  <- traits[first_row > 0,,  drop = FALSE]
-
-    # Compute intersections
-    if (site_comb[[1]] != site_comb[[2]]) {
-      # True intersections
-
-      second_row    <- sp_com[site_comb[[2]],, drop = TRUE]
-      second_traits <- traits[second_row > 0,, drop = FALSE]
-
-      convex_hull_intersect(first_traits, second_traits)$vol
-    } else {
-      # Self-intersection (equivalent to regular convex hulls)
-      # way more efficient than computing with convex_hull_intersect()
-      convex_hull(first_traits)$vol
-    }
-  }, future.globals = FALSE)
+  fric_intersect <- future_apply(
+    all_site_comb, 1, fd_fric_intersect_single,
+    sp_com = sp_com, traits = traits, convex_hull = convex_hull,
+    convex_hull_intersect = convex_hull_intersect, future.globals = FALSE
+  )
 
   if (anyNA(fric_intersect)) {
     warning(
@@ -154,4 +140,21 @@ fd_fric_intersect <- function(traits, sp_com, stand = FALSE) {
              second_site = all_site_comb[,2],
              FRic_intersect = fric_intersect/max_range,
              row.names = NULL)
+}
+
+fd_fric_intersect_single <- function(site_comb, sp_com, traits,
+                                     convex_hull, convex_hull_intersect) {
+
+  first_row <- sp_com[site_comb[[1]], , drop = TRUE]
+  first_traits <- traits[first_row > 0, , drop = FALSE]
+
+  # Self-intersection is equivalent to a regular convex hull
+  if (site_comb[[1]] == site_comb[[2]]) {
+    return(convex_hull(first_traits)$vol)
+  }
+
+  second_row <- sp_com[site_comb[[2]], , drop = TRUE]
+  second_traits <- traits[second_row > 0, , drop = FALSE]
+
+  convex_hull_intersect(first_traits, second_traits)$vol
 }

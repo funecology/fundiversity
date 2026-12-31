@@ -77,9 +77,10 @@ fd_feve <- function(traits = NULL, sp_com, dist_matrix = NULL) {
   site_abundances[site_abundances == 0] <- 1  # Account for site with no species
   sp_com <- sp_com / site_abundances
 
-  feve_site <- future_apply(sp_com, 1, function(site_row) {
-    fd_feve_single(site_row, dist_matrix)
-  }, future.globals = FALSE)
+  feve_site <- future_apply(
+    sp_com, 1, fd_feve_single,
+    dist_matrix = dist_matrix, future.globals = FALSE
+  )
 
   data.frame(
     site = rownames(sp_com),

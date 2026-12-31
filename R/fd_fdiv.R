@@ -82,37 +82,40 @@ fd_fdiv <- function(traits, sp_com) {
   }
 
   # Compute Functional Divergence
-  fdiv_site <- future_apply(sp_com, 1, function(sp_site) {
-
-    if (all(is.na(sp_site)) | all(sp_site == 0)) {
-      return(0)
-    }
-
-    # Select only species that are in site
-    sub_site <- sp_site[sp_site > 0]
-
-    # Select traits for species actually in site
-    sub_traits <- traits[names(sub_site),, drop = FALSE]
-
-    ch <- convex_hull(sub_traits)
-
-    verts <- ch$p[unique(c(ch$hull)),, drop = FALSE]
-
-    G <- colMeans(verts)
-
-    dG <- sqrt(colSums((t(sub_traits) - G)^2))
-
-    mean_dG <- mean(dG)
-
-    deltaD <- sum(sub_site*(dG - mean_dG))
-
-    deltaD_abs <- sum(sub_site*abs(dG - mean_dG))
-
-    FDiv <- (deltaD + mean_dG) / (deltaD_abs + mean_dG)
-
-    return(FDiv)
-  }, future.globals = FALSE)
+  fdiv_site <- future_apply(
+    sp_com, 1, fd_fdiv_single,
+    traits = traits, convex_hull = convex_hull, future.globals = FALSE
+  )
 
   data.frame(site = rownames(sp_com), FDiv = fdiv_site,
              row.names = NULL)
+}
+
+fd_fdiv_single <- function(sp_site, traits, convex_hull) {
+
+  if (all(is.na(sp_site)) || all(sp_site == 0)) {
+    return(0)
+  }
+
+  # Select only species that are in site
+  sub_site <- sp_site[sp_site > 0]
+
+  # Select traits for species actually in site
+  sub_traits <- traits[names(sub_site), , drop = FALSE]
+
+  ch <- convex_hull(sub_traits)
+
+  verts <- ch$p[unique(c(ch$hull)), , drop = FALSE]
+
+  G <- colMeans(verts)
+
+  dG <- sqrt(colSums((t(sub_traits) - G)^2))
+
+  mean_dG <- mean(dG)
+
+  deltaD <- sum(sub_site * (dG - mean_dG))
+
+  deltaD_abs <- sum(sub_site * abs(dG - mean_dG))
+
+  (deltaD + mean_dG) / (deltaD_abs + mean_dG)
 }
